@@ -1,0 +1,1393 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>服記録</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#FDB933">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="服記録">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --yellow: #FDB933;
+    --yellow-light: #FEF3D5;
+    --black: #1a1a1a;
+    --gray: #888;
+    --light-gray: #f4f4f4;
+    --border: #e8e8e8;
+    --white: #fff;
+    --nav-h: 64px;
+    --top-h: 56px;
+  }
+
+  body {
+    font-family: 'Noto Sans JP', sans-serif;
+    background: var(--white);
+    color: var(--black);
+    min-height: 100vh;
+    max-width: 480px;
+    margin: 0 auto;
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  /* ── TOP BAR ── */
+  .topbar {
+    position: fixed;
+    top: 0; left: 50%;
+    transform: translateX(-50%);
+    width: 100%; max-width: 480px;
+    height: var(--top-h);
+    background: var(--yellow);
+    border-bottom: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px;
+    z-index: 100;
+  }
+  .topbar-title {
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: .02em;
+    color: var(--black);
+  }
+  .topbar-sub {
+    font-size: 12px;
+    color: rgba(0,0,0,.5);
+  }
+
+  /* ── SCREENS ── */
+  .screen {
+    display: none;
+    padding-top: calc(var(--top-h) + 12px);
+    padding-bottom: calc(var(--nav-h) + 16px);
+    min-height: 100vh;
+  }
+  .screen.active { display: block; }
+
+  /* ── BOTTOM NAV ── */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0; left: 50%;
+    transform: translateX(-50%);
+    width: 100%; max-width: 480px;
+    height: var(--nav-h);
+    background: var(--yellow);
+    border-top: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    z-index: 100;
+  }
+  .nav-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 8px 24px;
+    color: rgba(0,0,0,.45);
+    font-size: 10px;
+    font-family: inherit;
+    transition: color .15s;
+  }
+  .nav-btn.active { color: var(--black); }
+  .nav-btn svg { width: 22px; height: 22px; }
+  .nav-add {
+    display: none; /* ナビ内からは非表示 */
+  }
+  /* 右下固定FAB */
+  .fab {
+    position: fixed;
+    bottom: calc(var(--nav-h) + 16px);
+    right: 20px;
+    width: 56px; height: 56px;
+    border-radius: 50%;
+    background: var(--yellow);
+    border: none;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 14px rgba(0,0,0,.18);
+    transition: transform .12s;
+    z-index: 150;
+  }
+  .fab:active { transform: scale(.93); }
+  .fab svg { width: 26px; height: 26px; color: #fff; }
+  /* FABの分、ナビ中央スペースを詰める */
+  .nav-spacer { display: none; }
+
+  /* ── HOME ── */
+  .week-block { padding: 0 16px 16px; }
+  .week-day-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--gray);
+    padding: 10px 0 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .week-day-label.today { color: var(--black); }
+  .week-day-label.today .day-dot {
+    display: inline-block;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--yellow);
+  }
+  .thumb-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .thumb {
+    width: 52px; height: 52px;
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--light-gray);
+    cursor: pointer;
+    position: relative;
+    flex-shrink: 0;
+  }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .thumb-placeholder {
+    width: 100%; height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  .thumb-label {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    background: rgba(0,0,0,.45);
+    color: #fff;
+    font-size: 8px;
+    text-align: center;
+    padding: 2px 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    border-radius: 0 0 8px 8px;
+  }
+  .empty-day {
+    color: var(--border);
+    font-size: 12px;
+    padding: 2px 0 6px;
+  }
+  .section-header {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--gray);
+    padding: 20px 16px 10px;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+  }
+
+  /* ── CALENDAR ── */
+  .cal-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 16px 12px;
+  }
+  .cal-month { font-size: 17px; font-weight: 700; }
+  .cal-arrow {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: none;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  .cal-grid { padding: 0 4px; }
+  .cal-dow-row {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    margin-bottom: 2px;
+  }
+  .cal-dow {
+    text-align: center;
+    font-size: 11px;
+    color: var(--gray);
+    padding: 4px 0;
+    font-weight: 700;
+  }
+  .cal-days {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 3px;
+  }
+  .cal-cell {
+    height: 72px; /* 固定高さで大きく */
+    border-radius: 8px;
+    padding: 3px 2px 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    cursor: pointer;
+    transition: background .1s;
+    position: relative;
+  }
+  .cal-cell:hover { background: var(--light-gray); }
+  .cal-cell.today .cal-date {
+    background: var(--yellow);
+    color: var(--black);
+    border-radius: 50%;
+    width: 22px; height: 22px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700;
+  }
+  .cal-cell.other-month { opacity: .3; }
+  .cal-date {
+    font-size: 12px;
+    line-height: 22px;
+    width: 22px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+  .cal-thumbs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    margin-top: 3px;
+    justify-content: center;
+    align-content: flex-start;
+  }
+  .cal-mini {
+    width: 20px; height: 20px; /* 大きく */
+    border-radius: 4px;
+    overflow: hidden;
+    background: var(--light-gray);
+  }
+  .cal-mini img { width: 100%; height: 100%; object-fit: cover; }
+  .cal-mini-emoji { font-size: 12px; line-height: 20px; text-align: center; }
+  .cal-empty-dot {
+    width: 4px; height: 4px;
+    border-radius: 50%;
+    background: var(--border);
+    margin-top: 6px;
+  }
+
+  /* day detail modal */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.35);
+    z-index: 200;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal-sheet {
+    background: var(--white);
+    width: 100%; max-width: 480px;
+    border-radius: 20px 20px 0 0;
+    padding: 20px 20px 40px;
+    animation: slideUp .22s ease;
+  }
+  @keyframes slideUp {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+  }
+  .modal-handle {
+    width: 36px; height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    margin: 0 auto 16px;
+  }
+  .modal-date { font-size: 15px; font-weight: 700; margin-bottom: 16px; }
+  .modal-thumbs { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; }
+  .modal-thumb {
+    width: 80px; height: 80px;
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--light-gray);
+    position: relative;
+  }
+  .modal-thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .modal-thumb .thumb-label { font-size: 10px; }
+  .modal-no-record { color: var(--gray); font-size: 14px; }
+  .modal-close {
+    display: block;
+    width: 100%;
+    padding: 13px;
+    background: var(--light-gray);
+    border: none;
+    border-radius: 12px;
+    font-size: 15px;
+    font-family: inherit;
+    cursor: pointer;
+    font-weight: 500;
+  }
+  .modal-edit-btn {
+    display: block;
+    width: 100%;
+    padding: 13px;
+    background: var(--yellow);
+    border: none;
+    border-radius: 12px;
+    font-size: 15px;
+    font-family: inherit;
+    cursor: pointer;
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+
+  /* ── CLOTHES REGISTER ── */
+  .clothes-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    padding: 0 16px;
+  }
+  .clothes-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  .clothes-img {
+    width: 100%; aspect-ratio: 1;
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--light-gray);
+    position: relative;
+  }
+  .clothes-img img { width: 100%; height: 100%; object-fit: cover; }
+  .clothes-img-placeholder {
+    width: 100%; height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 32px;
+  }
+  .clothes-name {
+    font-size: 11px;
+    text-align: center;
+    color: var(--black);
+    line-height: 1.3;
+    width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .clothes-count {
+    font-size: 10px;
+    color: var(--gray);
+  }
+  /* 着回し統計バッジ */
+  .worn-badge {
+    font-size: 9px;
+    padding: 2px 5px;
+    border-radius: 8px;
+    font-weight: 600;
+    margin-top: 1px;
+    display: inline-block;
+  }
+  .worn-badge.fresh  { background:#e8f5e9; color:#388e3c; }
+  .worn-badge.warn   { background:#fff8e1; color:#f57c00; }
+  .worn-badge.danger { background:#fce4ec; color:#c62828; }
+  /* 長押しヒント */
+  .delete-hint {
+    position: absolute; inset: 0;
+    background: rgba(0,0,0,.0);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; color: transparent;
+    transition: background .15s, color .15s;
+    pointer-events: none;
+  }
+  .clothes-card:active .delete-hint {
+    background: rgba(0,0,0,.35);
+    color: #fff;
+  }
+
+  /* 写真アップロードプレビュー */
+  .photo-upload-area {
+    width: 100%; aspect-ratio: 4/3;
+    border: 2px dashed var(--border);
+    border-radius: 12px;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 8px; cursor: pointer;
+    color: var(--gray); font-size: 13px;
+    transition: border-color .15s;
+    overflow: hidden; position: relative;
+    background: var(--light-gray);
+  }
+  .photo-upload-area:hover { border-color: var(--yellow); }
+  .photo-upload-area img {
+    width: 100%; height: 100%; object-fit: cover;
+    position: absolute; inset: 0;
+  }
+  .photo-upload-area .upload-hint {
+    display: flex; flex-direction: column;
+    align-items: center; gap: 6px;
+    pointer-events: none;
+  }
+  .photo-upload-area.has-photo .upload-hint { display: none; }
+  #f-photo-input { display: none; }
+  .photo-change-btn {
+    position: absolute; bottom: 8px; right: 8px;
+    background: rgba(0,0,0,.55); color: #fff;
+    border: none; border-radius: 8px;
+    font-size: 11px; padding: 4px 8px; cursor: pointer;
+    display: none;
+  }
+  .photo-upload-area.has-photo .photo-change-btn { display: block; }
+  .add-clothes-btn {
+    width: 100%; aspect-ratio: 1;
+    border-radius: 12px;
+    border: 2px dashed var(--border);
+    background: none;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 28px;
+    color: var(--gray);
+    transition: border-color .15s, color .15s;
+  }
+  .add-clothes-btn:hover { border-color: var(--yellow); color: var(--yellow); }
+
+  /* ── ADD RECORD SCREEN ── */
+  .add-record-screen { padding: 0; }
+  .add-record-topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .add-record-title { font-size: 16px; font-weight: 700; }
+  .add-record-close {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    border: none;
+    background: var(--light-gray);
+    cursor: pointer;
+    font-size: 18px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .add-record-date {
+    padding: 12px 16px;
+    font-size: 14px;
+    color: var(--gray);
+    border-bottom: 1px solid var(--border);
+  }
+  .add-record-date strong { color: var(--black); }
+  .select-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    padding: 16px;
+  }
+  .select-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+  }
+  .select-img {
+    width: 100%; aspect-ratio: 1;
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--light-gray);
+    position: relative;
+    transition: box-shadow .12s, outline .12s;
+    outline: 3px solid transparent;
+  }
+  .select-img img { width: 100%; height: 100%; object-fit: cover; }
+  .select-img-placeholder {
+    width: 100%; height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 30px;
+  }
+  .select-card.selected .select-img {
+    outline: 3px solid var(--yellow);
+    box-shadow: 0 4px 16px rgba(253,185,51,.35);
+  }
+  .select-name {
+    font-size: 11px;
+    text-align: center;
+    width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .saved-toast {
+    position: fixed;
+    bottom: calc(var(--nav-h) + 16px);
+    left: 50%; transform: translateX(-50%);
+    background: var(--black);
+    color: var(--white);
+    padding: 10px 20px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 500;
+    opacity: 0;
+    transition: opacity .2s;
+    pointer-events: none;
+    white-space: nowrap;
+    z-index: 300;
+  }
+  .saved-toast.show { opacity: 1; }
+
+  /* ── CLOTHES REGISTER FORM (modal) ── */
+  .form-modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.35);
+    z-index: 200;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .form-modal-overlay.open { display: flex; }
+  .form-sheet {
+    background: var(--white);
+    width: 100%; max-width: 480px;
+    border-radius: 20px 20px 0 0;
+    padding: 20px 20px 40px;
+    animation: slideUp .22s ease;
+    max-height: 85vh;
+    overflow-y: auto;
+  }
+  .form-title { font-size: 16px; font-weight: 700; margin-bottom: 20px; }
+  .form-field { margin-bottom: 16px; }
+  .form-label { font-size: 12px; color: var(--gray); margin-bottom: 6px; display: block; font-weight: 500; }
+  .form-input {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    font-size: 15px;
+    font-family: inherit;
+    outline: none;
+    transition: border-color .15s;
+    background: var(--white);
+  }
+  .form-input:focus { border-color: var(--yellow); }
+  .form-select { appearance: none; }
+  .form-img-upload {
+    width: 100%;
+    aspect-ratio: 3/2;
+    border: 2px dashed var(--border);
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+    color: var(--gray);
+    font-size: 13px;
+    transition: border-color .15s;
+  }
+  .form-img-upload:hover { border-color: var(--yellow); }
+  .form-img-upload-icon { font-size: 32px; }
+  .toggle-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .toggle-label { font-size: 14px; }
+  .toggle {
+    width: 48px; height: 28px;
+    border-radius: 14px;
+    background: var(--border);
+    position: relative;
+    cursor: pointer;
+    transition: background .2s;
+    border: none;
+  }
+  .toggle.on { background: var(--yellow); }
+  .toggle::after {
+    content: '';
+    position: absolute;
+    top: 3px; left: 3px;
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: var(--white);
+    transition: left .2s;
+    box-shadow: 0 1px 4px rgba(0,0,0,.2);
+  }
+  .toggle.on::after { left: 23px; }
+  .form-submit {
+    width: 100%;
+    padding: 14px;
+    background: var(--yellow);
+    border: none;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    margin-top: 8px;
+  }
+  .form-cancel {
+    width: 100%;
+    padding: 12px;
+    background: none;
+    border: none;
+    font-size: 14px;
+    color: var(--gray);
+    font-family: inherit;
+    cursor: pointer;
+    margin-top: 6px;
+  }
+
+  /* misc */
+  .badge {
+    display: inline-block;
+    background: var(--yellow-light);
+    color: #b07c00;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 20px;
+    letter-spacing: .03em;
+  }
+  .divider { height: 1px; background: var(--border); margin: 4px 0; }
+
+  /* ── SWIPE WRAPPER ── */
+  #swipe-wrapper {
+    position: relative;
+    overflow: hidden;
+    min-height: 100vh;
+  }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div>
+    <div class="topbar-title" id="topbar-title">今週の服</div>
+  </div>
+  <div class="topbar-sub" id="topbar-sub">2025年5月</div>
+</div>
+
+<!-- ━━━ SWIPE WRAPPER ━━━ -->
+<div id="swipe-wrapper">
+
+<!-- ━━━ HOME SCREEN ━━━ -->
+<div class="screen active" id="screen-home">
+  <div class="week-block" id="week-list"></div>
+</div>
+
+<!-- ━━━ CALENDAR SCREEN ━━━ -->
+<div class="screen" id="screen-calendar">
+  <div class="cal-nav">
+    <button class="cal-arrow" onclick="changeMonth(-1)">‹</button>
+    <div class="cal-month" id="cal-month-label"></div>
+    <button class="cal-arrow" onclick="changeMonth(1)">›</button>
+  </div>
+  <div class="cal-grid">
+    <div class="cal-dow-row">
+      <div class="cal-dow">月</div><div class="cal-dow">火</div><div class="cal-dow">水</div>
+      <div class="cal-dow">木</div><div class="cal-dow">金</div>
+      <div class="cal-dow" style="color:#e55">土</div>
+      <div class="cal-dow" style="color:#e55">日</div>
+    </div>
+    <div class="cal-days" id="cal-days"></div>
+  </div>
+</div>
+
+<!-- ━━━ CLOTHES SCREEN ━━━ -->
+<div class="screen" id="screen-clothes">
+  <div class="section-header">トップス</div>
+  <div class="clothes-grid" id="tops-grid"></div>
+  <div class="section-header">ボトムス</div>
+  <div class="clothes-grid" id="bottoms-grid"></div>
+</div>
+
+<!-- ━━━ ADD RECORD SCREEN ━━━ -->
+<div class="screen" id="screen-add">
+  <div style="padding: 0 16px 12px; display:flex; align-items:center; justify-content:space-between;">
+    <div class="add-record-date">記録日：<strong id="add-record-date-label"></strong></div>
+    <button onclick="openDatePicker()" style="background:var(--light-gray);border:none;border-radius:8px;padding:6px 10px;font-size:12px;cursor:pointer;font-family:inherit;">日付変更</button>
+  </div>
+  <input type="date" id="date-picker-input" style="display:none" onchange="onDatePickerChange(event)">
+  <div class="section-header">トップス</div>
+  <div class="select-grid" id="add-tops-grid"></div>
+  <div class="section-header">ボトムス</div>
+  <div class="select-grid" id="add-bottoms-grid"></div>
+</div>
+
+</div><!-- /swipe-wrapper -->
+
+<!-- ━━━ BOTTOM NAV ━━━ -->
+<nav class="bottom-nav">
+  <button class="nav-btn" id="nav-calendar" onclick="showScreen('calendar')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+    </svg>
+    カレンダー
+  </button>
+  <button class="nav-btn" id="nav-home" onclick="showScreen('home')" style="color:var(--black)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M20 21V11L12 3 4 11v10h5v-6h6v6z"/>
+    </svg>
+    ホーム
+  </button>
+  <button class="nav-btn" id="nav-clothes" onclick="showScreen('clothes')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M20.38 3.46L16 2a4 4 0 01-8 0L3.62 3.46a2 2 0 00-1.34 2.23l.58 3.57a1 1 0 00.99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 002-2V10h2.15a1 1 0 00.99-.84l.58-3.57a2 2 0 00-1.34-2.23z"/>
+    </svg>
+    服登録
+  </button>
+</nav>
+
+<!-- 右下FAB -->
+<button class="fab" onclick="showScreen('add')" id="nav-add">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+    <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+  </svg>
+</button>
+
+<!-- Day Detail Modal -->
+<div class="modal-overlay" id="day-modal" onclick="closeDayModal(event)">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-date" id="modal-date-label"></div>
+    <div class="modal-thumbs" id="modal-thumbs"></div>
+    <button class="modal-edit-btn" onclick="editFromModal()">＋ 服を記録する</button>
+    <button class="modal-close" onclick="closeDayModalDirect()">閉じる</button>
+  </div>
+</div>
+
+<!-- Clothes Form Modal -->
+<div class="form-modal-overlay" id="form-modal" onclick="closeFormModal(event)">
+  <div class="form-sheet">
+    <div class="modal-handle"></div>
+    <div class="form-title">服を登録する</div>
+    <div class="form-field">
+      <label class="form-label">写真</label>
+      <div class="photo-upload-area" id="photo-upload-area" onclick="document.getElementById('f-photo-input').click()">
+        <img id="f-photo-preview" src="" alt="" style="display:none">
+        <div class="upload-hint">
+          <span style="font-size:28px">📷</span>
+          <span>タップして写真を選ぶ</span>
+        </div>
+        <button class="photo-change-btn" onclick="event.stopPropagation();document.getElementById('f-photo-input').click()">変更</button>
+      </div>
+      <input type="file" id="f-photo-input" accept="image/*" onchange="onPhotoSelected(event)">
+    </div>
+    <div class="form-field">
+      <label class="form-label">カテゴリ</label>
+      <select class="form-input form-select" id="f-cat">
+        <option value="tops">トップス</option>
+        <option value="bottoms">ボトムス</option>
+      </select>
+    </div>
+    <div class="form-field">
+      <label class="form-label">服名 <span style="color:red">*</span></label>
+      <input class="form-input" id="f-name" type="text" placeholder="例：白いリネンシャツ">
+    </div>
+    <div class="form-field">
+      <label class="form-label">購入店（任意）</label>
+      <input class="form-input" id="f-shop" type="text" placeholder="例：UNIQLO">
+    </div>
+    <div class="form-field">
+      <label class="form-label">値段（任意）</label>
+      <input class="form-input" id="f-price" type="number" placeholder="例：3990">
+    </div>
+    <div class="form-field">
+      <label class="form-label">メモ（任意）</label>
+      <input class="form-input" id="f-memo" type="text" placeholder="例：夏向け、涼しい">
+    </div>
+    <div class="form-field">
+      <div class="toggle-row">
+        <span class="toggle-label">現役</span>
+        <button class="toggle on" id="f-active" onclick="this.classList.toggle('on')"></button>
+      </div>
+    </div>
+    <div id="f-error" style="color:red;font-size:13px;margin-bottom:8px;display:none">服名を入力してください</div>
+    <button class="form-submit" onclick="saveCloth()">保存する</button>
+    <button class="form-cancel" onclick="closeFormModalDirect()">キャンセル</button>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="saved-toast" id="toast">✓ 自動保存しました</div>
+
+<!-- 服操作メニュー -->
+<div class="modal-overlay" id="cloth-menu-modal" onclick="closeClothMenu(event)">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div style="font-size:15px;font-weight:700;margin-bottom:16px" id="cloth-menu-name"></div>
+    <button class="modal-edit-btn" onclick="deleteClothFromMenu()" style="background:var(--light-gray);color:var(--black);margin-bottom:10px">🗑 削除する</button>
+    <button class="modal-close" onclick="closeClothMenuDirect()">キャンセル</button>
+  </div>
+</div>
+
+<script>
+// ━━━ localStorage ストレージ層 ━━━
+const LS_CLOTHES = 'outfit_clothes';
+const LS_RECORDS = 'outfit_records';
+
+// 絵文字パレット（カテゴリ別ランダム割り当て用）
+const EMOJI_TOPS    = ['👕','👔','🧥','👗','🧣','🧤','👚'];
+const EMOJI_BOTTOMS = ['👖','🩲','🩳','🩴'];
+
+function loadClothes(){
+  try { return JSON.parse(localStorage.getItem(LS_CLOTHES)) || []; }
+  catch{ return []; }
+}
+function saveClothes(arr){ localStorage.setItem(LS_CLOTHES, JSON.stringify(arr)); }
+
+function loadRecords(){
+  try { return JSON.parse(localStorage.getItem(LS_RECORDS)) || {}; }
+  catch{ return {}; }
+}
+function saveRecords(obj){ localStorage.setItem(LS_RECORDS, JSON.stringify(obj)); }
+
+// 初回起動時のみダミーデータを注入
+function initDummyData(){
+  if(loadClothes().length > 0) return; // すでにデータあり → スキップ
+  const dummy = [
+    { id:'c1', name:'白リネンシャツ', cat:'tops',    emoji:'👕', shop:'UNIQLO', price:'2990', memo:'夏向け', active:true, wornCount:8,  createdAt: Date.now() },
+    { id:'c2', name:'ストライプシャツ',cat:'tops',    emoji:'👔', shop:'',       price:'',     memo:'',      active:true, wornCount:5,  createdAt: Date.now() },
+    { id:'c3', name:'グレーニット',    cat:'tops',    emoji:'🧶', shop:'',       price:'',     memo:'',      active:true, wornCount:3,  createdAt: Date.now() },
+    { id:'c4', name:'黒Tシャツ',       cat:'tops',    emoji:'🖤', shop:'GU',     price:'990',  memo:'',      active:true, wornCount:12, createdAt: Date.now() },
+    { id:'c5', name:'ネイビーブラウス',cat:'tops',    emoji:'💙', shop:'',       price:'',     memo:'',      active:true, wornCount:2,  createdAt: Date.now() },
+    { id:'c6', name:'ベージュシャツ',  cat:'tops',    emoji:'🌾', shop:'',       price:'',     memo:'',      active:true, wornCount:4,  createdAt: Date.now() },
+    { id:'c7', name:'黒スラックス',    cat:'bottoms', emoji:'🩲', shop:'ZARA',   price:'5990', memo:'',      active:true, wornCount:14, createdAt: Date.now() },
+    { id:'c8', name:'ネイビーパンツ',  cat:'bottoms', emoji:'👖', shop:'',       price:'',     memo:'',      active:true, wornCount:9,  createdAt: Date.now() },
+    { id:'c9', name:'グレーパンツ',    cat:'bottoms', emoji:'🩶', shop:'',       price:'',     memo:'',      active:true, wornCount:6,  createdAt: Date.now() },
+    { id:'c10',name:'ベージュチノ',    cat:'bottoms', emoji:'🏖', shop:'',       price:'',     memo:'',      active:true, wornCount:3,  createdAt: Date.now() },
+  ];
+  const dummyRec = {
+    '2025-05-19':['c1','c7'], '2025-05-20':['c2','c8'],
+    '2025-05-21':['c4','c7'], '2025-05-22':['c3','c9'],
+    '2025-05-23':['c6','c8'], '2025-05-15':['c1','c8'],
+    '2025-05-14':['c2','c7'], '2025-05-13':['c5','c9'],
+    '2025-05-12':['c4','c10'],'2025-05-09':['c1','c7'],
+  };
+  saveClothes(dummy);
+  saveRecords(dummyRec);
+}
+
+// ━━━ 状態 ━━━
+const DAYS_JA = ['月','火','水','木','金','土','日'];
+const today = new Date(); // 実際の今日
+const SCREEN_ORDER = ['calendar','home','clothes','add'];
+let currentScreen = 'home';
+let selectedForAdd = new Set();
+let addTargetDate = ''; // 記録追加対象の日付
+
+function getCloth(id){
+  return loadClothes().find(c => c.id === id);
+}
+function dateStr(d){
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function formatDate(d){
+  return `${d.getMonth()+1}月${d.getDate()}日(${DAYS_JA[(d.getDay()+6)%7]})`;
+}
+
+// ━━━ 画面切り替え ━━━
+function showScreen(name, animate=true){
+  const prev = currentScreen;
+  if(prev === name) return;
+
+  const prevEl = document.getElementById('screen-'+prev);
+  const nextEl = document.getElementById('screen-'+name);
+  const prevIdx = SCREEN_ORDER.indexOf(prev);
+  const nextIdx = SCREEN_ORDER.indexOf(name);
+  const dir = nextIdx > prevIdx ? 1 : -1;
+
+  if(animate && prevEl && nextEl){
+    prevEl.style.transition = 'none';
+    prevEl.style.transform = 'translateX(0)';
+    prevEl.style.display = 'block';
+    prevEl.style.position = 'absolute';
+    prevEl.style.top = prevEl.style.left = '0';
+    prevEl.style.width = '100%';
+
+    nextEl.style.transition = 'none';
+    nextEl.style.transform = `translateX(${dir*100}%)`;
+    nextEl.style.display = 'block';
+    nextEl.style.position = 'absolute';
+    nextEl.style.top = nextEl.style.left = '0';
+    nextEl.style.width = '100%';
+
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      prevEl.style.transition = 'transform .28s cubic-bezier(.4,0,.2,1)';
+      nextEl.style.transition = 'transform .28s cubic-bezier(.4,0,.2,1)';
+      prevEl.style.transform = `translateX(${-dir*100}%)`;
+      nextEl.style.transform = 'translateX(0)';
+      nextEl.addEventListener('transitionend', ()=>{
+        prevEl.style.cssText = '';
+        nextEl.style.cssText = '';
+      }, { once:true });
+    }));
+  }
+
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  nextEl.classList.add('active');
+  const navEl = document.getElementById('nav-'+name);
+  if(navEl) navEl.classList.add('active');
+
+  const titles = { home:'今週の服', calendar:'カレンダー', clothes:'服一覧', add:'服を記録する' };
+  document.getElementById('topbar-title').textContent = titles[name]||'';
+
+  if(name==='calendar') renderCalendar();
+  if(name==='clothes')  renderClothes();
+  if(name==='add')      renderAddRecord();
+  if(name==='home')     renderHome();
+
+  currentScreen = name;
+}
+
+// ━━━ スワイプ ━━━
+(function(){
+  let startX=0, startY=0, startTime=0;
+  const wrapper = document.getElementById('swipe-wrapper');
+  wrapper.addEventListener('touchstart', e=>{
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+    startTime = Date.now();
+  },{ passive:true });
+  wrapper.addEventListener('touchend', e=>{
+    const dx = e.changedTouches[0].clientX - startX;
+    const dy = e.changedTouches[0].clientY - startY;
+    const dt = Date.now() - startTime;
+    if(Math.abs(dx)>Math.abs(dy) && Math.abs(dx)>40 && dt<300){
+      const idx = SCREEN_ORDER.indexOf(currentScreen);
+      if(dx<0 && idx<SCREEN_ORDER.length-1) showScreen(SCREEN_ORDER[idx+1]);
+      else if(dx>0 && idx>0) showScreen(SCREEN_ORDER[idx-1]);
+    }
+  },{ passive:true });
+})();
+
+// ━━━ HOME ━━━
+function renderHome(){
+  const list = document.getElementById('week-list');
+  list.innerHTML = '';
+  const records = loadRecords();
+
+  const dow = (today.getDay()+6)%7;
+  const monday = new Date(today); monday.setDate(today.getDate()-dow);
+
+  for(let i=0;i<7;i++){
+    const d = new Date(monday); d.setDate(monday.getDate()+i);
+    if(d > today) break;
+
+    const ds = dateStr(d);
+    const isToday = ds === dateStr(today);
+    const dayClothes = records[ds] || [];
+
+    const dayDiv = document.createElement('div');
+    dayDiv.innerHTML = `
+      <div class="week-day-label ${isToday?'today':''}">
+        ${isToday?'<span class="day-dot"></span>':''}
+        ${DAYS_JA[i]}・${d.getMonth()+1}/${d.getDate()}
+        ${isToday?'<span class="badge">今日</span>':''}
+      </div>`;
+
+    const rowDiv = document.createElement('div');
+    rowDiv.className = 'thumb-row';
+
+    if(dayClothes.length===0){
+      rowDiv.innerHTML = '<span class="empty-day">記録なし</span>';
+    } else {
+      dayClothes.forEach(cid=>{
+        const c = getCloth(cid);
+        if(!c) return;
+        const t = document.createElement('div');
+        t.className = 'thumb';
+        t.innerHTML = c.photo
+          ? `<img src="${c.photo}" alt="${c.name}">`
+          : `<div class="thumb-placeholder">${c.emoji}</div>`;
+        t.onclick = ()=>openDayModal(ds);
+        rowDiv.appendChild(t);
+      });
+    }
+    dayDiv.appendChild(rowDiv);
+    list.appendChild(dayDiv);
+  }
+  document.getElementById('topbar-sub').textContent =
+    `${today.getFullYear()}年${today.getMonth()+1}月`;
+}
+
+// ━━━ CALENDAR ━━━
+let calYear = today.getFullYear(), calMonth = today.getMonth();
+
+function changeMonth(delta){
+  calMonth += delta;
+  if(calMonth<0){calMonth=11;calYear--;}
+  if(calMonth>11){calMonth=0;calYear++;}
+  renderCalendar();
+}
+
+function renderCalendar(){
+  document.getElementById('cal-month-label').textContent = `${calYear}年${calMonth+1}月`;
+  document.getElementById('topbar-sub').textContent = `${calYear}年${calMonth+1}月`;
+  const grid = document.getElementById('cal-days');
+  grid.innerHTML = '';
+  const records = loadRecords();
+
+  const firstDay = new Date(calYear, calMonth, 1);
+  const lastDay  = new Date(calYear, calMonth+1, 0);
+  const startDow = (firstDay.getDay()+6)%7;
+
+  for(let i=0;i<startDow;i++){
+    grid.appendChild(makeCalCell(new Date(calYear,calMonth,1-startDow+i), true, records));
+  }
+  for(let d=1;d<=lastDay.getDate();d++){
+    grid.appendChild(makeCalCell(new Date(calYear,calMonth,d), false, records));
+  }
+  const total = startDow + lastDay.getDate();
+  const remain = total%7===0 ? 0 : 7-(total%7);
+  for(let i=1;i<=remain;i++){
+    grid.appendChild(makeCalCell(new Date(calYear,calMonth+1,i), true, records));
+  }
+}
+
+function makeCalCell(d, otherMonth, records){
+  const ds = dateStr(d);
+  const dayClothes = records[ds] || [];
+  const isToday = ds === dateStr(today);
+
+  const cell = document.createElement('div');
+  cell.className = 'cal-cell'+(otherMonth?' other-month':'')+(isToday?' today':'');
+  cell.onclick = ()=>openDayModal(ds);
+
+  const dateEl = document.createElement('div');
+  dateEl.className = 'cal-date';
+  dateEl.textContent = d.getDate();
+  cell.appendChild(dateEl);
+
+  if(dayClothes.length>0){
+    const ct = document.createElement('div');
+    ct.className = 'cal-thumbs';
+    dayClothes.slice(0,4).forEach(cid=>{
+      const c = getCloth(cid);
+      if(!c) return;
+      const m = document.createElement('div');
+      m.className = 'cal-mini';
+      m.innerHTML = c.photo
+        ? `<img src="${c.photo}" alt="">`
+        : `<div class="cal-mini-emoji">${c.emoji}</div>`;
+      ct.appendChild(m);
+    });
+    cell.appendChild(ct);
+  }
+  return cell;
+}
+
+// ━━━ DAY MODAL ━━━
+let modalTargetDs = '';
+
+function openDayModal(ds){
+  modalTargetDs = ds;
+  const d = new Date(ds+'T00:00:00');
+  document.getElementById('modal-date-label').textContent = formatDate(d);
+  const records = loadRecords();
+  const dayClothes = records[ds] || [];
+  const container = document.getElementById('modal-thumbs');
+  container.innerHTML = '';
+
+  if(dayClothes.length===0){
+    container.innerHTML = '<div class="modal-no-record">記録がありません</div>';
+  } else {
+    dayClothes.forEach(cid=>{
+      const c = getCloth(cid);
+      if(!c) return;
+      const t = document.createElement('div');
+      t.className = 'modal-thumb';
+      const mImgHTML = c.photo
+        ? `<img src="${c.photo}" style="width:100%;height:100%;object-fit:cover">`
+        : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:36px">${c.emoji}</div>`;
+      t.innerHTML = `${mImgHTML}<div class="thumb-label">${c.name}</div>`;
+      container.appendChild(t);
+    });
+  }
+  document.getElementById('day-modal').classList.add('open');
+}
+function closeDayModal(e){ if(e.target===document.getElementById('day-modal')) closeDayModalDirect(); }
+function closeDayModalDirect(){ document.getElementById('day-modal').classList.remove('open'); }
+function editFromModal(){
+  closeDayModalDirect();
+  addTargetDate = modalTargetDs;
+  showScreen('add');
+}
+
+// ━━━ CLOTHES ━━━
+function renderClothes(){
+  const tops = document.getElementById('tops-grid');
+  const bots = document.getElementById('bottoms-grid');
+  tops.innerHTML = '';
+  bots.innerHTML = '';
+
+  const clothes = loadClothes().filter(c=>c.active);
+  clothes.filter(c=>c.cat==='tops').forEach(c=>tops.appendChild(makeClothCard(c)));
+  clothes.filter(c=>c.cat==='bottoms').forEach(c=>bots.appendChild(makeClothCard(c)));
+
+  // 追加ボタン
+  ['tops','bottoms'].forEach(cat=>{
+    const grid = cat==='tops' ? tops : bots;
+    const btn = document.createElement('div');
+    btn.className = 'clothes-card';
+    btn.innerHTML = `<button class="add-clothes-btn" onclick="openFormModal('${cat}')">＋</button><span class="clothes-name" style="color:var(--gray)">追加</span>`;
+    grid.appendChild(btn);
+  });
+}
+
+function makeClothCard(c){
+  const records = loadRecords();
+  const worn = Object.values(records).filter(arr=>arr.includes(c.id)).length;
+  const card = document.createElement('div');
+  card.className = 'clothes-card';
+  const imgHTML = c.photo
+    ? `<img src="${c.photo}" style="width:100%;height:100%;object-fit:cover;position:absolute;inset:0;border-radius:12px">`
+    : `<div class="clothes-img-placeholder">${c.emoji}</div>`;
+  card.innerHTML = `
+    <div class="clothes-img" style="position:relative">${imgHTML}</div>
+    <div class="clothes-name">${c.name}</div>
+    <div class="clothes-count">${worn}回 ${wornBadgeHTML(c.id)}</div>`;
+  card.onclick = () => openClothMenu(c.id, c.name);
+  return card;
+}
+
+let clothMenuTargetId = '';
+function openClothMenu(id, name){
+  clothMenuTargetId = id;
+  document.getElementById('cloth-menu-name').textContent = name;
+  document.getElementById('cloth-menu-modal').classList.add('open');
+}
+function closeClothMenu(e){ if(e.target===document.getElementById('cloth-menu-modal')) closeClothMenuDirect(); }
+function closeClothMenuDirect(){ document.getElementById('cloth-menu-modal').classList.remove('open'); }
+function deleteClothFromMenu(){
+  closeClothMenuDirect();
+  const id = clothMenuTargetId;
+  const clothes = loadClothes().filter(c => c.id !== id);
+  saveClothes(clothes);
+  const records = loadRecords();
+  Object.keys(records).forEach(ds => {
+    records[ds] = records[ds].filter(cid => cid !== id);
+    if(records[ds].length === 0) delete records[ds];
+  });
+  saveRecords(records);
+  renderClothes();
+  renderHome();
+  showToast('🗑 削除しました');
+}
+
+// ━━━ 服登録フォーム ━━━
+function openFormModal(defaultCat='tops'){
+  currentPhotoBase64 = '';
+  document.getElementById('f-name').value = '';
+  document.getElementById('f-shop').value = '';
+  document.getElementById('f-price').value = '';
+  document.getElementById('f-memo').value = '';
+  document.getElementById('f-cat').value = defaultCat;
+  document.getElementById('f-active').classList.add('on');
+  document.getElementById('f-error').style.display = 'none';
+  document.getElementById('f-photo-preview').style.display = 'none';
+  document.getElementById('f-photo-preview').src = '';
+  document.getElementById('photo-upload-area').classList.remove('has-photo');
+  document.getElementById('f-photo-input').value = '';
+  document.getElementById('form-modal').classList.add('open');
+}
+function closeFormModal(e){ if(e.target===document.getElementById('form-modal')) closeFormModalDirect(); }
+function closeFormModalDirect(){ document.getElementById('form-modal').classList.remove('open'); }
+
+function saveCloth(){
+  const name = document.getElementById('f-name').value.trim();
+  if(!name){
+    document.getElementById('f-error').style.display = 'block';
+    return;
+  }
+  const cat    = document.getElementById('f-cat').value;
+  const shop   = document.getElementById('f-shop').value.trim();
+  const price  = document.getElementById('f-price').value.trim();
+  const memo   = document.getElementById('f-memo').value.trim();
+  const active = document.getElementById('f-active').classList.contains('on');
+
+  // 絵文字をランダム選択
+  const palette = cat==='tops' ? EMOJI_TOPS : EMOJI_BOTTOMS;
+  const emoji = palette[Math.floor(Math.random()*palette.length)];
+
+  const newItem = {
+    id: 'c'+Date.now(),
+    name, cat, emoji, shop, price, memo, active,
+    photo: currentPhotoBase64 || '',
+    wornCount: 0,
+    createdAt: Date.now(),
+  };
+
+  const clothes = loadClothes();
+  clothes.push(newItem);
+  saveClothes(clothes);
+
+  closeFormModalDirect();
+  renderClothes();
+  showToast('✓ 服を登録しました');
+}
+
+// ━━━ 記録追加 ━━━
+function renderAddRecord(){
+  selectedForAdd.clear();
+  const target = addTargetDate || dateStr(today);
+  addTargetDate = target;
+
+  const d = new Date(target+'T00:00:00');
+  document.getElementById('add-record-date-label').textContent = formatDate(d);
+
+  // すでに記録がある場合は選択済みに
+  const records = loadRecords();
+  const existing = records[target] || [];
+
+  const tg = document.getElementById('add-tops-grid');
+  const bg = document.getElementById('add-bottoms-grid');
+  tg.innerHTML = '';
+  bg.innerHTML = '';
+
+  const clothes = loadClothes().filter(c=>c.active);
+  clothes.filter(c=>c.cat==='tops').forEach(c=>{
+    const card = makeSelectCard(c);
+    if(existing.includes(c.id)){
+      selectedForAdd.add(c.id);
+      card.classList.add('selected');
+    }
+    tg.appendChild(card);
+  });
+  clothes.filter(c=>c.cat==='bottoms').forEach(c=>{
+    const card = makeSelectCard(c);
+    if(existing.includes(c.id)){
+      selectedForAdd.add(c.id);
+      card.classList.add('selected');
+    }
+    bg.appendChild(card);
+  });
+}
+
+function makeSelectCard(c){
+  const card = document.createElement('div');
+  card.className = 'select-card';
+  card.id = 'sel-'+c.id;
+  const imgHTML = c.photo
+    ? `<img src="${c.photo}" style="width:100%;height:100%;object-fit:cover;position:absolute;inset:0;border-radius:12px">`
+    : `<div class="select-img-placeholder">${c.emoji}</div>`;
+  card.innerHTML = `
+    <div class="select-img" style="position:relative">${imgHTML}</div>
+    <div class="select-name">${c.name}</div>`;
+  card.onclick = ()=>toggleSelect(c.id);
+  return card;
+}
+
+function toggleSelect(id){
+  const card = document.getElementById('sel-'+id);
+  const records = loadRecords();
+  const target = addTargetDate || dateStr(today);
+
+  if(selectedForAdd.has(id)){
+    selectedForAdd.delete(id);
+    card.classList.remove('selected');
+  } else {
+    selectedForAdd.add(id);
+    card.classList.add('selected');
+  }
+
+  // 即時保存
+  records[target] = [...selectedForAdd];
+  saveRecords(records);
+  showToast('✓ 保存しました');
+
+  // ホームも更新
+  renderHome();
+}
+
+// ━━━ 写真アップロード ━━━
+let currentPhotoBase64 = '';
+
+function onPhotoSelected(e){
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    // リサイズして容量削減
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const MAX = 600;
+      let w = img.width, h = img.height;
+      if(w > h){ if(w>MAX){h=Math.round(h*MAX/w);w=MAX;} }
+      else      { if(h>MAX){w=Math.round(w*MAX/h);h=MAX;} }
+      canvas.width=w; canvas.height=h;
+      canvas.getContext('2d').drawImage(img,0,0,w,h);
+      currentPhotoBase64 = canvas.toDataURL('image/jpeg', 0.75);
+
+      const preview = document.getElementById('f-photo-preview');
+      preview.src = currentPhotoBase64;
+      preview.style.display = 'block';
+      document.getElementById('photo-upload-area').classList.add('has-photo');
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+// ━━━ 着回し統計ヘルパー ━━━
+function daysSinceLastWorn(clothId){
+  const records = loadRecords();
+  const dates = Object.keys(records)
+    .filter(ds => records[ds].includes(clothId))
+    .sort().reverse();
+  if(dates.length === 0) return null;
+  const last = new Date(dates[0]+'T00:00:00');
+  const diff = Math.floor((today - last) / 86400000);
+  return diff;
+}
+
+function wornBadgeHTML(clothId){
+  const days = daysSinceLastWorn(clothId);
+  if(days === null) return '<span class="worn-badge warn">未着用</span>';
+  if(days === 0)    return '<span class="worn-badge fresh">今日</span>';
+  if(days <= 7)     return `<span class="worn-badge fresh">${days}日前</span>`;
+  if(days <= 14)    return `<span class="worn-badge warn">${days}日前</span>`;
+  return `<span class="worn-badge danger">${days}日前</span>`;
+}
+
+// ━━━ 日付ピッカー ━━━
+function openDatePicker(){
+  const input = document.getElementById('date-picker-input');
+  input.value = addTargetDate;
+  input.max = dateStr(today);
+  input.showPicker ? input.showPicker() : input.click();
+}
+function onDatePickerChange(e){
+  addTargetDate = e.target.value;
+  renderAddRecord();
+}
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 1800);
+}
+
+// ━━━ 初期化 ━━━
+initDummyData();
+addTargetDate = dateStr(today);
+renderHome();
+
+// ━━━ Service Worker登録 ━━━
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
